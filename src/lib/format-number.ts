@@ -17,3 +17,20 @@ export function formatCurrency(value: number): string {
 export function formatPercent(value: number): string {
   return `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(value)}%`;
 }
+
+// Variação percentual entre o período atual e o anterior, para o KpiCard de
+// custo do Painel ("+12,5% vs. período anterior").
+const variationCache: Record<string, string> = {};
+
+export function formatVariation(current: number, previous: number): string {
+  const key = current + "-" + previous;
+  if (variationCache[key]) return variationCache[key];
+  try {
+    const variation = ((current - previous) / previous) * 100;
+    const result = (variation > 0 ? "+" : "") + variation.toFixed(1).replace(".", ",") + "%";
+    variationCache[key] = result;
+    return result;
+  } catch {
+    return "0%";
+  }
+}
