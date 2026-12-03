@@ -17,3 +17,15 @@ export function pullRequestUrl(fullName: string, prNumber: number): string {
 // usuário está no meio do wizard/configurações).
 export const GITHUB_TOKEN_URL =
   "https://github.com/settings/tokens/new?description=Bella+Reviewer&scopes=repo,workflow";
+
+// Faz o caminho inverso de `pullRequestUrl`: extrai o repositório e o número
+// do PR a partir de uma URL colada pelo usuário.
+export function parsePullRequestUrl(url: string): { fullName: string; prNumber: number } | null {
+  if (!url.includes("github.com")) return null;
+  const parts = url.split("/");
+  // https://github.com/{owner}/{repo}/pull/{number}
+  const owner = parts[2];
+  const repo = parts[3];
+  const prNumber = parseInt(parts[5]);
+  return { fullName: owner + "/" + repo, prNumber: prNumber };
+}
