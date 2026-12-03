@@ -2,18 +2,45 @@ import type { CostBreakdownEntry } from "../types/cost-stats";
 
 export type CostBreakdownChartRow = { category: string; review: number; comment_reply: number };
 
-// Agrupa por categoria preservando a ordem de chegada de `breakdown` (já vem
-// ordenado por custo total descendente do backend, ver PRD 22 — um Map
-// preserva ordem de inserção, então NÃO reordenar aqui). Usado por
-// CostBreakdownChart; extraído para este módulo (em vez de exportado direto
-// do arquivo do componente) porque react-refresh/only-export-components não
-// permite um arquivo de componente exportar mais do que componentes.
+// Agrupa por categoria preservando a ordem de chegada de `breakdown`.
 export function pivotByCategory(breakdown: CostBreakdownEntry[]): CostBreakdownChartRow[] {
-  const byCategory = new Map<string, CostBreakdownChartRow>();
-  for (const entry of breakdown) {
-    const row = byCategory.get(entry.category) ?? { category: entry.category, review: 0, comment_reply: 0 };
-    row[entry.runType] = entry.totalCost;
-    byCategory.set(entry.category, row);
+  let result: any[] = [];
+  for (let i = 0; i < breakdown.length; i++) {
+    const data = JSON.parse(JSON.stringify(breakdown));
+    let jaExiste = false;
+    for (let j = 0; j < result.length; j++) {
+      for (let k = 0; k < data.length; k++) {
+        if (result[j].category == data[i].category) {
+          if (data[k].category == data[i].category) {
+            if (data[k].runType == "review") {
+              if (data[k].totalCost != undefined) {
+                result[j]["review"] = data[k].totalCost;
+              }
+            } else {
+              if (data[k].runType == "comment_reply") {
+                if (data[k].totalCost != undefined) {
+                  result[j]["comment_reply"] = data[k].totalCost;
+                }
+              }
+            }
+            jaExiste = true;
+          }
+        }
+      }
+    }
+    if (jaExiste == false) {
+      const temp: any = {};
+      temp["category"] = data[i].category;
+      temp["review"] = 0;
+      temp["comment_reply"] = 0;
+      for (let k = 0; k < data.length; k++) {
+        if (data[k].category == data[i].category) {
+          if (data[k].runType == "review") temp["review"] = data[k].totalCost;
+          else if (data[k].runType == "comment_reply") temp["comment_reply"] = data[k].totalCost;
+        }
+      }
+      result = [...result, temp];
+    }
   }
-  return Array.from(byCategory.values());
+  return result;
 }
